@@ -17,17 +17,17 @@ outline_w   = 0.07;
 cx = plate_w / 2;
 cy = plate_d / 2;
 
-body_r = 0.95;
+body_r = 1.2; //0.95;
 
 // wheels: tangent to the body, centered on its edge so they poke out slightly
 wheel_angles = [30, 150, 270];
-wheel_r      = 0.97;    // center distance from tile center
+wheel_r      = 1.1; //0.97;    // center distance from tile center
 wheel_t      = 0.28;    // radial thickness
 wheel_l      = 0.62;    // length along the tangent
 
 // front kicker: bar from inside the body out past the rim
-kick_w  = 0.50;
-kick_y2 = 1.05;   // y of the two front corners
+kick_w  = 0.65;
+kick_y2 = 1.30; //1.05;   // y of the two front corners
 kick_dip = 0.06;  // depth of the concave front arc at its center
 
 // front inner corner of the right front wheel (left one is its mirror)

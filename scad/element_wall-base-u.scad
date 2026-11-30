@@ -38,10 +38,11 @@ module floor_plate() {
         cube([base_w, y_end - y_front, floor_t]);
 }
 
-// One step per wall: step k rises to the underside of wall k and extends to the rear
+// One step per wall: step k rises to the underside of wall k and extends to the rear.
+// Its front face starts clr behind wall k's front so wall k-1 (flush against it) has clearance.
 module wall_steps() {
     for (k = [0:num_tiles-1]) {
-        y = tile_yoff(k) + wall_y;
+        y = tile_yoff(k) + wall_y + clr;
         translate([-frame_w - clr, y, 0])
             cube([cav_w, y_end - y, tile_z(k) - wall_drop - clr]);
     }
@@ -51,7 +52,7 @@ module wall_steps() {
 module ledges() {
     for (x = [-frame_w - clr, -frame_w - clr + cav_w - ledge_w])
         translate([x, y_front, 0])
-            cube([ledge_w, wall_y + tile_yoff(0) - y_front, z0 - clr]);
+            cube([ledge_w, wall_y - clr - y_front, z0 - clr]);
 }
 
 module wall_base() {
