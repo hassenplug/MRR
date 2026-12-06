@@ -1,0 +1,161 @@
+{
+  "print_scale": 5.77,
+  "tread_scale": 1.0,
+  "tread_drop_mm": 3.328846153846153,
+  "peg_clearance_mm": 0.25,
+  "tread_design": {
+    "links": 18,
+    "teeth_big": 10,
+    "teeth_small": 6,
+    "link_pitch_mm": 9.748,
+    "big_hub_touches_ground": true,
+    "pitch_radius_big_mm": 15.773,
+    "pitch_radius_small_mm": 9.748,
+    "hub_spacing_mm": 27.838,
+    "big_axis_above_bottom_run_mm": 15.773,
+    "path_length_mm": 177.74,
+    "chain_slack_mm": [
+      0.0,
+      0.205
+    ],
+    "motion_check": {
+      "worst_overlap_mm3": 0.0,
+      "tightest_gaps": {
+        "sprocket_big-link": [
+          0.223,
+          "sprocket_big/link_00"
+        ],
+        "sprocket_big-frame": [
+          0.243,
+          "sprocket_big/frame"
+        ],
+        "sprocket_front-link": [
+          0.242,
+          "sprocket_front/link_05"
+        ],
+        "sprocket_front-frame": [
+          0.247,
+          "sprocket_front/frame"
+        ],
+        "sprocket_rear-link": [
+          0.242,
+          "sprocket_rear/link_15"
+        ],
+        "sprocket_rear-frame": [
+          0.247,
+          "sprocket_rear/frame"
+        ],
+        "frame-link": [
+          0.715,
+          "frame/link_10"
+        ],
+        "link-link": [
+          0.258,
+          "link_05/link_06"
+        ],
+        "closing joint (carries the slack)": [
+          0.068,
+          "link_17/link_00"
+        ]
+      },
+      "phases": 24
+    }
+  },
+  "tread_gaps_mm": {
+    "frame-sprocket": 0.246,
+    "sprocket-link": 0.242,
+    "link-link": 0.258,
+    "frame-link": 0.717
+  },
+  "tread_shift_forward_mm": 1.5,
+  "tread_size_mm": [
+    82.8,
+    40.6,
+    20.0
+  ],
+  "tread_pegs": {
+    "size_mm": [
+      8.876923076923076,
+      6.657692307692306
+    ],
+    "length_mm": 6.657692307692306,
+    "centres_toy_x_mm": [
+      -14.93,
+      14.93
+    ],
+    "socket_depth_mm": 6.157692307692306,
+    "clearance_mm": 0.15
+  },
+  "pegs_y_mm": [
+    -22.7,
+    23.4
+  ],
+  "zero_thickness_sheet_area_mm2": {
+    "body": 0.0,
+    "base": 0.0
+  },
+  "treads_vs_body": {
+    "overlap_mm3": 0.0,
+    "closest_mm": 0.5,
+    "part": "link_00",
+    "frame_mm": 0.0,
+    "search_limit": 3.0
+  },
+  "treads_vs_base": {
+    "overlap_mm3": 0.0,
+    "closest_mm": 0.3,
+    "part": "link_00",
+    "frame_mm": 3.0,
+    "search_limit": 3.0
+  },
+  "body_vs_base": {
+    "overlap_mm3": 0.0,
+    "contact_gap_mm": 0.0,
+    "peg_to_socket_mm": 0.249,
+    "peg_overlap_mm3": 0.0
+  },
+  "tread_below_body_mm": 3.33,
+  "body": {
+    "faces": 17164,
+    "shells": 1,
+    "watertight": true,
+    "open_edges": 0,
+    "nonmanifold_edges": 0,
+    "volume_mm3": 168310.5
+  },
+  "base": {
+    "faces": 4908,
+    "shells": 1,
+    "watertight": true,
+    "open_edges": 0,
+    "nonmanifold_edges": 0,
+    "volume_mm3": 209246.7
+  },
+  "tread": {
+    "faces": 223400,
+    "shells": 22,
+    "watertight": true,
+    "open_edges": 0,
+    "nonmanifold_edges": 0,
+    "volume_mm3": 36328.1
+  },
+  "zero_area_fragments_dropped": {
+    "body": 0,
+    "base": 4,
+    "tread": 3641,
+    "tread_area_mm2": 0.0
+  },
+  "assembled_size_mm": [
+    119.0,
+    131.1,
+    152.0
+  ],
+  "files": [
+    "Twitch_body.stl",
+    "Twitch_base.stl",
+    "Twitch_tread.stl",
+    "Twitch_assembly.3mf",
+    "Twitch_assembly_preview.png",
+    "Twitch_parts_preview.png"
+  ]
+}

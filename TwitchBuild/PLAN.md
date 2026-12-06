@@ -4,7 +4,7 @@ Draft, 2026-12-05. This replaces the 2.6x / 0.45-scale-tread version. The geomet
 
 **What changed, and why.** The first treads were the "Tread Fidget Toy" shrunk to 0.45x, and they came apart when printed. The cause was not measured. The likely suspect is thin hinge pins after shrinking, but that is a guess. This version builds the robot at **5.77x**, the scale at which the old tread is as long as the toy's loop (75.56 mm). The tread is then the **toy at 1.0x with no modification** to the links, sprockets or frame, apart from the added mounting pegs.
 
-**Not done yet: the three-hub layout.** Twitch's original tread wrapped one big hub and two small ones. The request was to keep that layout with the toy's links. That needs a new frame with three axles, two new small sprockets, and about 19 links on the new path. Nothing in this folder does that: the tread still has the toy's two equal sprockets. See section 8 for what it involves and what I recommend.
+**Three-hub layout: not in this folder** (it is built separately, see section 9). Twitch's original tread wrapped one big hub and two small ones. The request was to keep that layout with the toy's links. That needs a new frame with three axles, two new small sprockets, and about 19 links on the new path. Nothing in this folder does that: the tread still has the toy's two equal sprockets. See section 8 for what it involves and what I recommend.
 
 **How the requests were read.**
 
@@ -141,3 +141,7 @@ Building that with the toy's unmodified links means:
 - All of it is geometry I can calculate, but **whether it turns freely and keeps the chain on can only be judged by printing**. Small sprockets with a chain this stiff may bind.
 
 Recommendation: print one tread from this folder first. If the 1.0x links hold and roll, a three-hub frame is a reasonable next step. If they still come apart, a new frame would inherit the same fault.
+
+## 9. Three-hub variant
+
+`ThreeHub/` holds a separate build with one big (10-tooth, touching the ground) and two small hubs per side, made from the same toy links. It has its own `PLAN.md`. `ThreeHub_raised/` keeps the earlier version whose 9-tooth middle hub was raised off the ground. The STL and 3MF files in this folder were not changed to make it (the default build was re-run and reproduces them byte for byte). It is built with `python py_files/twitch_split.py --three-hub`.
