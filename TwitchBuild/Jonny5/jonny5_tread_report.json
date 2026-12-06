@@ -1,0 +1,107 @@
+{
+ "robot_scale": 1.5,
+ "tread_design": {
+  "links": 30,
+  "teeth": {
+   "left": 8,
+   "top": 12,
+   "right": 8
+  },
+  "link_pitch_mm": 9.748,
+  "pitch_radius_mm": {
+   "left": 12.736,
+   "top": 18.832,
+   "right": 12.736
+  },
+  "hub_spacing_end_to_end_mm": 99.671,
+  "hub_spacing_old_x_scale_mm": 98.64,
+  "top_axis_above_bottom_hinge_mm": 34.545,
+  "path_length_mm": 294.21,
+  "chain_slack_mm": [
+   0.0,
+   0.059
+  ]
+ },
+ "tread_size_mm": [
+  133.01,
+  68.06,
+  35.15
+ ],
+ "motion_check": {
+  "worst_overlap_mm3": 0.0,
+  "tightest_gaps": {
+   "sprocket_left-link": [
+    0.242,
+    "sprocket_left/link_26"
+   ],
+   "sprocket_left-frame": [
+    0.246,
+    "sprocket_left/frame"
+   ],
+   "sprocket_top-link": [
+    0.242,
+    "sprocket_top/link_19"
+   ],
+   "sprocket_top-frame": [
+    0.242,
+    "sprocket_top/frame"
+   ],
+   "sprocket_right-link": [
+    0.242,
+    "sprocket_right/link_10"
+   ],
+   "sprocket_right-frame": [
+    0.245,
+    "sprocket_right/frame"
+   ],
+   "frame-link": [
+    0.7,
+    "frame/link_16"
+   ],
+   "link-link": [
+    0.258,
+    "link_09/link_10"
+   ],
+   "closing joint (carries the slack)": [
+    0.207,
+    "link_29/link_00"
+   ]
+  },
+  "phases": 24
+ },
+ "print_file": {
+  "faces": 534420,
+  "shells": 68,
+  "expected_shells": 68,
+  "open_shells": 0,
+  "size_mm": [
+   133.01,
+   148.12,
+   35.15
+  ],
+  "volume_mm3": 171680.9
+ },
+ "in_place_file": {
+  "faces": 267220,
+  "shells": 34,
+  "expected_shells": 34,
+  "open_shells": 0,
+  "size_mm": [
+   35.15,
+   133.01,
+   68.06
+  ],
+  "volume_mm3": 85840.4
+ },
+ "sliver_fragments_dropped": [
+  7778,
+  3886
+ ],
+ "ring": {
+  "bore_diameter_mm": 29.07,
+  "outer_diameter_mm": 40.08,
+  "depth_mm": 12.45,
+  "tread_width_mm": 35.15,
+  "old_tread_width_x_scale_mm": 31.05
+ }
+}
