@@ -15,6 +15,7 @@ Usage:
     python py_files/twitch_split.py --tread-drop 0.5      # treads hang 0.5 mm below the body (default 1.5); 0 = flush, no trenches, treads rest on the base
     python py_files/twitch_split.py --preview             # also write preview PNGs (needs matplotlib)
     python py_files/twitch_split.py --three-hub --preview # 5.77x robot, tread with one big and two small hubs -> TwitchBuild/ThreeHub
+    python py_files/twitch_split.py --three-hub --track-width original --preview   # same, tracks as wide as the original ones -> TwitchBuild/ThreeHub_wide
 
 Requires: numpy, trimesh, networkx, manifold3d   (pip install manifold3d)
 """
@@ -45,6 +46,7 @@ SPLIT_Z = 3.46        # base/body split plane, and the bottom of the tread cut. 
 WALL_U = 2.3          # new side wall of the body, measured from XC: the tower's own side face (about 5.5-6.9 mm at print scale).
                       # Everything outside it, down to the split plane, is old tread housing and is cut away. The old tread's inner
                       # wall was at 4.6 (TREAD_INNER_AX in twitch_to_3mf.py), but a 5 mm roof/deck strip beside the tower belonged to it
+ORIG_TRACK_OUTER = 7.9 # outer face of the original tracks, measured from XC (side faces at 7.7 .. 7.9, nothing beyond 8.0)
 WEDGE_Y = 12.2        # the old visible tread started here; the new treads' front end is placed WEDGE_GAP behind it
 TREAD_FRONT_Y = 10.5  # the cut starts here: from this y back, everything outside the side wall is old tread housing
 OLD_TREAD_REAR_Y = 25.3
@@ -591,6 +593,9 @@ def main():
                     help="with --three-hub: teeth of the middle hub. 10 (default) touches the ground and is as tall as the old raised hub; "
                          "9 keeps the toy's own sprocket, raised clear of the ground (earlier variant, output in TwitchBuild/ThreeHub_raised)")
     ap.add_argument("--links", type=int, help="with --three-hub: links per tread (default 18, which fixes the hub spacing)")
+    ap.add_argument("--track-width", help="with --three-hub: width of each tread in mm, plate side against the body, the rest outward. "
+                                          "'original' (output in TwitchBuild/ThreeHub_wide) widens it to the original track's outer face; the toy's links are "
+                                          "stretched to fit (twitch_tread3.stretch_mesh). Default 20, the toy's width")
     ap.add_argument("--tread-scale", type=float, help="toy scale; default: derived from --scale so the tread is as long as the old one")
     ap.add_argument("--clearance", type=float, default=TOY_CLEARANCE, help="print-in-place gap to restore in the tread (mm)")
     ap.add_argument("--tread-drop", type=float, help="mm the treads hang below the body's flat bottom (default 1.5 at 2.6x, scaled with --scale; 0 = flush, no trenches: the treads then rest on the base)")
@@ -601,7 +606,7 @@ def main():
     ap.add_argument("--preview", action="store_true")
     args = ap.parse_args()
     args.scale = args.scale or (5.77 if args.three_hub else 2.6)
-    args.out = args.out or (BUILD / ("ThreeHub_raised" if args.big_teeth == 9 else "ThreeHub") if args.three_hub else BUILD)
+    args.out = args.out or (BUILD / ("ThreeHub_raised" if args.big_teeth == 9 else "ThreeHub_wide" if args.track_width == "original" else "ThreeHub") if args.three_hub else BUILD)
     size_to_scale(args.scale)
     if args.tread_drop is None:
         args.tread_drop = TREAD_DROP
@@ -609,7 +614,15 @@ def main():
     if args.three_hub:
         import twitch_tread3
         s = 1.0
-        design = twitch_tread3.Tread(links=args.links or twitch_tread3.LINKS, big_teeth=args.big_teeth)
+        if args.track_width in (None, "20"):
+            extra = 0.0
+        elif args.track_width == "original":     # outer face of the tread where the original track's was
+            extra = ORIG_TRACK_OUTER * args.scale - (WALL_U * args.scale + STANDOFF) - 20.0
+        else:
+            extra = float(args.track_width) - 20.0
+        if extra < 0:
+            raise SystemExit("--track-width must be at least 20 mm, the toy's own width")
+        design = twitch_tread3.Tread(links=args.links or twitch_tread3.LINKS, big_teeth=args.big_teeth, extra_width=extra)
         tread_parts, tread_info = design.print_parts(), design.info()
         tread_info["motion_check"] = design.check_motion()
         print("tread motion check (ideal rigid model, one chain pitch in 24 steps): " + json.dumps(tread_info["motion_check"]))

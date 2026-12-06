@@ -1,6 +1,6 @@
 """Three-hub version of the "Tread Fidget Toy" tread: one big hub and two small ones, built from the toy's own links.
 
-The links are the toy's mesh, unmodified. What is new:
+The links are the toy's mesh, unmodified unless extra_width > 0 (then links, sprockets and posts are stretched in the middle of their width, see stretch_mesh). What is new:
   * the sprockets of every hub except a middle hub that keeps the toy's own 9-tooth one: each is built from the toy's tooth
     shape moved onto a circle of the right pitch radius, on a post that is the toy's post profile moved by the same amount.
     The middle hub has 10 teeth by default, so it is as tall as the old raised 9-tooth hub and still touches the ground;
@@ -30,6 +30,8 @@ TOOTH_CUT_BACK = 0.15     # tooth blocks are cut this far inside the toy's pocke
 CORE_BACK = 0.10          # the new sprocket core stops this far inside the pocket bottom circle
 BORE_GAP = 0.25           # radial gap between a post and the sprocket bore (the toy's value, measured)
 SEG = 96                  # facets for revolved parts
+STRETCH_BAND = (9.5, 10.0)  # the middle of the tread's width: here the link (vertices exactly at 9.5 and 10.0), the sprocket's tooth (constant 4.76 .. 10.24)
+                            # and the post (constant radius 3 .. 12) all have the same profile, so all three can be stretched here and stay matched
 
 
 def _kabsch(P, Q):
@@ -244,14 +246,47 @@ def revolve_profile(zs, rs, r_in=None, segments=SEG):
     return m3.Manifold.revolve(_poly(pts), segments)
 
 
+def stretch_z(z, dz):
+    """Where the toy's height z ends up when the tread is made dz wider: unchanged below STRETCH_BAND, moved up by dz above it,
+    in proportion inside it."""
+    za, zb = STRETCH_BAND
+    return z + dz * np.clip((np.asarray(z, float) - za) / (zb - za), 0.0, 1.0)
+
+
+def stretch_mesh(mesh, dz, what):
+    """The part made dz wider by stretching it along z inside STRETCH_BAND, where its profile does not change: every vertex above the
+    band moves up by dz, those inside it in proportion. Nothing else moves, so pitch, hinge pin and socket and every face outside the
+    band are unchanged, and the mesh stays as clean as the original (no boolean is used). Checked against the original by slicing."""
+    if dz <= 0:
+        return mesh
+    za, zb = STRETCH_BAND
+    old = _man(mesh)
+    a_band = [old.slice(float(z)).area() for z in (za, (za + zb) / 2, zb)]
+    if max(a_band) - min(a_band) > 2e-3 * max(a_band):
+        raise RuntimeError(f"{what}: profile is not constant inside the stretch band ({a_band})")
+    v = np.array(mesh.vertices, float)
+    v[:, 2] = stretch_z(v[:, 2], dz)
+    out = trimesh.Trimesh(v, mesh.faces.copy(), process=False)
+    if not out.is_watertight or abs(out.volume - mesh.volume - dz * a_band[1]) > 2e-3 * mesh.volume:
+        raise RuntimeError(f"{what}: stretched part is not the part stretched inside its band")
+    new = _man(out)
+    for z in (za - 1.0, za - 0.3, zb + 0.3, zb + 1.0, mesh.bounds[1][2] - 0.2):
+        got, want = new.slice(float(stretch_z(z, dz))).area(), old.slice(float(z)).area()
+        if abs(got - want) > 5e-3 * max(want, 1.0):
+            raise RuntimeError(f"{what}: slice at z={z:.2f} changed ({want:.3f} -> {got:.3f})")
+    return out
+
+
 class Hubs:
     """Posts and sprockets for the three hubs, in a local frame with the hub axis at the origin."""
 
-    def __init__(self, toy):
+    def __init__(self, toy, extra_width=0.0):
         self.toy = toy
         self.R_toy = toy.R_toy
+        self.extra_width = extra_width
         zs, rs = post_profile(toy)
-        self.post_z, self.post_r_toy = zs, rs
+        self.post_z_toy = zs                                      # the sprocket is built on this and stretched afterwards, like the link
+        self.post_z, self.post_r_toy = stretch_z(zs, extra_width), rs
         self.plate_r_toy = float(rs[-1])                          # the toy's plate end radius, measured on its post at the plate
         sp = toy.sprockets[0]
         self.sprocket_top = float(sp.bounds[1][2])
@@ -271,6 +306,8 @@ class Hubs:
     def toy_post(self):
         """The toy's own post (and the start of its plate) about the origin, for the hub that keeps the toy's sprocket."""
         toy = self.toy
+        if self.extra_width:
+            raise RuntimeError("the toy's own raised sprocket and post cannot be widened")
         r = self.plate_r_toy + 0.005
         cyl = m3.Manifold.cylinder(PLATE_Z0 + 0.1 + 1.0, r, r, SEG).translate((*toy.axes[0], -1.0))
         return (_man(toy.frame) ^ cyl).translate((-toy.axes[0][0], -toy.axes[0][1], 0))
@@ -311,30 +348,33 @@ class Hubs:
             t = (Q0 + Q1) / 2 - _rot(beta) @ mid_old
             pieces.append(_xf(tooth, beta, t))
         # bore = the post's own profile grown by BORE_GAP in every direction, so the gap is BORE_GAP on the cones too
-        post2d = _poly([(0.0, self.post_z[0])] + list(zip(self.post_r(R_new), self.post_z)) + [(0.0, self.post_z[-1])])
+        post2d = _poly([(0.0, self.post_z_toy[0])] + list(zip(self.post_r(R_new), self.post_z_toy)) + [(0.0, self.post_z_toy[-1])])
         bore2d = post2d.offset(BORE_GAP, m3.JoinType.Round, 2.0, 48)
         r_core = R_new - self.pocket_r - CORE_BACK
         core = m3.Manifold.revolve(_poly([(0, 0), (r_core, 0), (r_core, z1), (0, z1)]) - bore2d, SEG)
         out = core
         for pc in pieces:
             out = out + pc
+        if self.extra_width:
+            out = _man(stretch_mesh(ts.from_manifold(out), self.extra_width, f"sprocket with {teeth} teeth"))
         return out
 
 
 class Tread:
     """The assembled three-hub tread for a given hub layout, with the chain at any phase (arclength of hinge 0)."""
 
-    def __init__(self, toy=None, links=LINKS, big_teeth=N_BIG, small_teeth=N_SMALL):
+    def __init__(self, toy=None, links=LINKS, big_teeth=N_BIG, small_teeth=N_SMALL, extra_width=0.0):
         self.toy = toy or Toy()
+        self.extra_width = extra_width            # mm added to the toy's 20 mm tread width, on the open side of the plate
         self.n, self.big_teeth, self.small_teeth = links, big_teeth, small_teeth
-        self.hubs = Hubs(self.toy)
+        self.hubs = Hubs(self.toy, extra_width)
         self.R_big, self.R_small = self.hubs.radius(big_teeth), self.hubs.radius(small_teeth)
         self.toy_big = big_teeth == N_TOY                                   # keep the toy's own sprocket, raised clear of the ground run
         cb = self.toy.big_axis_height() if self.toy_big else self.R_big     # otherwise the big hub's bottom is on the ground line
         self.layout = solve_layout(self.toy, self.n, cb, self.R_big, self.R_small)
         self.path = self.layout["path"]
         self.centres = self.path.centres
-        self.link_man = _man(self.toy.link_mesh())
+        self.link_man = _man(stretch_mesh(self.toy.link_mesh(), extra_width, "link"))
         if self.toy_big:
             self.big_sprocket = _man(self.toy.sprockets[0]).translate((-self.toy.axes[0][0], -self.toy.axes[0][1], 0))
         else:
@@ -355,7 +395,7 @@ class Tread:
             outline = outline + circ(r_small_plate).translate(tuple(C))
         for b in bars:
             outline = outline + b
-        z0, z1, top = PLATE_Z0, 19.0, 20.0
+        z0, z1, top = PLATE_Z0 + self.extra_width, 19.0 + self.extra_width, 20.0 + self.extra_width
         plate = m3.Manifold.extrude(outline, z1 - z0).translate((0, 0, z0))
         steps = 4                                                       # the toy's plate has a 1 mm 45-degree chamfer round its top edge
         for i in range(steps):
@@ -471,7 +511,7 @@ class Tread:
 
     def info(self):
         L = self.layout
-        return dict(links=self.n, teeth_big=self.big_teeth, teeth_small=self.small_teeth, link_pitch_mm=round(self.toy.pitch, 4),
+        return dict(links=self.n, extra_width_mm=round(self.extra_width, 3), tread_width_mm=round(20.0 + self.extra_width, 3), teeth_big=self.big_teeth, teeth_small=self.small_teeth, link_pitch_mm=round(self.toy.pitch, 4),
                     big_hub_touches_ground=not self.toy_big,
                     pitch_radius_big_mm=round(L["R_big"], 3), pitch_radius_small_mm=round(L["R_small"], 3),
                     hub_spacing_mm=round(float(L["d"]), 3), big_axis_above_bottom_run_mm=round(float(L["cb"]), 3),
