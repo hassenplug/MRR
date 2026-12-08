@@ -16,6 +16,7 @@ Usage:
     python py_files/twitch_split.py --preview             # also write preview PNGs (needs matplotlib)
     python py_files/twitch_split.py --three-hub --preview # 5.77x robot, tread with one big and two small hubs -> TwitchBuild/ThreeHub
     python py_files/twitch_split.py --three-hub --track-width original --preview   # same, tracks as wide as the original ones -> TwitchBuild/ThreeHub_wide
+    python py_files/twitch_split.py --three-hub --track-width original --hub-decor --preview   # same, with a rim groove, spokes and lug nuts cut into the hubs' outer faces
 
 Requires: numpy, trimesh, networkx, manifold3d   (pip install manifold3d)
 """
@@ -596,6 +597,9 @@ def main():
     ap.add_argument("--track-width", help="with --three-hub: width of each tread in mm, plate side against the body, the rest outward. "
                                           "'original' (output in TwitchBuild/ThreeHub_wide) widens it to the original track's outer face; the toy's links are "
                                           "stretched to fit (twitch_tread3.stretch_mesh). Default 20, the toy's width")
+    ap.add_argument("--hub-decor", action="store_true",
+                    help="with --three-hub: cut a rim groove, a centre cap, spoke slots and hexagonal lug-nut pockets (0.6 mm deep) into the outer face of each "
+                         "stationary hub post. Nothing else changes: the moving parts and the way the frame holds them are as without it")
     ap.add_argument("--tread-scale", type=float, help="toy scale; default: derived from --scale so the tread is as long as the old one")
     ap.add_argument("--clearance", type=float, default=TOY_CLEARANCE, help="print-in-place gap to restore in the tread (mm)")
     ap.add_argument("--tread-drop", type=float, help="mm the treads hang below the body's flat bottom (default 1.5 at 2.6x, scaled with --scale; 0 = flush, no trenches: the treads then rest on the base)")
@@ -622,7 +626,7 @@ def main():
             extra = float(args.track_width) - 20.0
         if extra < 0:
             raise SystemExit("--track-width must be at least 20 mm, the toy's own width")
-        design = twitch_tread3.Tread(links=args.links or twitch_tread3.LINKS, big_teeth=args.big_teeth, extra_width=extra)
+        design = twitch_tread3.Tread(links=args.links or twitch_tread3.LINKS, big_teeth=args.big_teeth, extra_width=extra, hub_decor=args.hub_decor)
         tread_parts, tread_info = design.print_parts(), design.info()
         tread_info["motion_check"] = design.check_motion()
         print("tread motion check (ideal rigid model, one chain pitch in 24 steps): " + json.dumps(tread_info["motion_check"]))

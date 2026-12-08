@@ -134,12 +134,12 @@
     "volume_mm3": 203428.6
   },
   "tread": {
-    "faces": 223446,
+    "faces": 226896,
     "shells": 22,
     "watertight": true,
     "open_edges": 0,
     "nonmanifold_edges": 0,
-    "volume_mm3": 58535.7
+    "volume_mm3": 58432.4
   },
   "zero_area_fragments_dropped": {
     "body": 0,

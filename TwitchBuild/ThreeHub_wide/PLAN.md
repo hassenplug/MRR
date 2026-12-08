@@ -19,7 +19,7 @@ All printable STLs are at final size (robot 5.77x, tread 1.0x). **Print at 100 %
 |---|---|---|
 | Body | 77.2 x 111.3 x 130.8 | 168,311 |
 | Base | 119.0 x 131.1 x 30.1 (with pegs); the trenches are wider | 203,429 |
-| Tread (each) | 82.8 long x 40.6 high x 38.5 deep (31.8 without the pegs) | 58,536 |
+| Tread (each) | 82.8 long x 40.6 high x 38.5 deep (31.8 without the pegs) | 58,432 |
 | Assembled | 119.0 x 131.1 x 152.0 | |
 
 ## 2. How it differs from the two-hub version
@@ -65,6 +65,7 @@ Built by `py_files/twitch_tread3.py`; all numbers below are measured on the toy 
 - **Links:** the 17 toy links are identical rigid copies. The hinge pin and socket positions are solved from how the toy's links sit relative to each other (residual 0.0001 mm). The pitch is 9.748 mm. The 18th link is the same mesh. Each link is stretched 11.8 mm along its width, in the middle of that width: every vertex of the mesh above z = 10.0 moves up by 11.8 mm, and those between z = 9.5 and 10.0, where the link's profile is constant (the mesh has vertices exactly at 9.5 and 10.0), move in proportion. So the link keeps its two ends exactly as the toy has them and gains a straight section of its middle profile between them. The same is done to the sprockets (their tooth profile is constant from z = 4.76 to 10.24) and to the posts (constant radius from z = 3 to 12), at the same heights, so the teeth engage the full width of the link and every gap stays what it was. No boolean is used on the links, the topology is unchanged, and the stretched part is checked against the original by slicing it at five heights. Pitch, hinge pin and socket positions are unchanged, and the gaps were re-checked by the motion check (0.242 mm sprocket to link, as before). Two joined links (unstretched) were also tested alone: no overlap at any bend angle up to 90 degrees (the toy uses at most 40, this tread needs 60 on the small hubs).
 - **Big hub:** a 10-tooth sprocket made the same way as the small ones (next item), with the toy's post profile grown by 1.52 mm in radius. Its pockets are circles of 3.30 mm radius centred on hinge points on a 15.77 mm circle.
 - **Small and big hubs:** each sprocket's tooth is the toy's tooth, cut out of its 9-tooth sprocket and moved so the two hinge points beside it sit on the new pitch circle (9.75 mm for the small hubs, 15.77 mm for the big one). The ring under the teeth is a plain tube. The small hubs' post is the toy's post profile with every radius reduced by the pitch-radius difference (4.50 mm), which makes it 6.1 mm in diameter in its middle section. The sprocket bore is the post profile grown by 0.25 mm in every direction.
+- **Hub decoration (outer face of each stationary post):** the toy's own posts have a ring groove on their outer face, which the rebuilt posts left out. Each post now has a rim groove (0.8 mm wide, 1 mm in from the post's edge), a round centre cap, spoke slots 0.8 mm wide from the cap to the groove, and hexagonal lug-nut pockets between the spokes, all cut 0.6 mm deep into the face. The big hub (post radius 11.0 mm) has 6 spokes and 6 lug nuts (hexagons of 1.0 mm circumradius); each small hub (post radius 5.0 mm) has 3 and 3 (0.5 mm circumradius, about 1 mm across, so they may only print as dimples). Only material is removed (103 mm3 per tread) and only in the outer 0.6 mm of the posts, which is a 0.6 mm recess in the printed foot face on the bed with nothing to bridge. The post's outline, the bore, the sprockets and the links are unchanged: all 21 moving parts were compared with and without the decoration and are identical, and the frame without the decoration contains the frame with it. The motion check was not repeated, since nothing was added.
 - **Chain path:** the hinge path is the convex hull of the three pitch circles, with the bottom run tangent to all three (path length 177.74 mm). The spacing was solved so that 18 links close the path with 0 to 0.205 mm of slack, depending on the position of the chain (the sprockets' chordal action). The chain is never too short.
 - **Posts and plate:** the posts are stretched in the middle (z = 9.5 to 10.0, where they are plain cylinders), so the plate sits 11.8 mm higher, in the same position relative to the stretched links. The plate is 3.2 mm thick (z 28.6 to 31.8) with a 1 mm chamfer round the top edge, like the toy's. Its edge is 0.7 mm inside the knuckles, as the toy's is.
 
@@ -102,7 +103,7 @@ The assembly 3MF loads as four closed solids (body, base, two treads).
 
 ```
 pip install numpy trimesh networkx manifold3d matplotlib
-python py_files/twitch_split.py --three-hub --track-width original --preview   # about 1.5 minutes, writes TwitchBuild/ThreeHub_wide
+python py_files/twitch_split.py --three-hub --track-width original --hub-decor --preview   # about 1.5 minutes, writes TwitchBuild/ThreeHub_wide (without --hub-decor the hub faces are plain)
 python py_files/twitch_split.py --three-hub --preview       # the 20 mm tread, writes TwitchBuild/ThreeHub
 python py_files/twitch_split.py --three-hub --big-teeth 9   # the earlier raised version, writes TwitchBuild/ThreeHub_raised
 ```

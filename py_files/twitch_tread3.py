@@ -28,6 +28,8 @@ BAR_HALF = 5.9            # half width of the plate between hubs; its round ends
 PLATE_Z0 = 16.8           # plate bottom / top in the toy's z (the toy's plate is 16.8 .. 20 with a 1 mm top chamfer)
 TOOTH_CUT_BACK = 0.15     # tooth blocks are cut this far inside the toy's pocket bottoms so they fuse with the new core
 CORE_BACK = 0.10          # the new sprocket core stops this far inside the pocket bottom circle
+HUB_DECOR_DEPTH = 0.6      # how far the hub decoration is cut into the post's outer face (the toy's own ring groove is about this deep)
+HUB_DECOR_WIDTH = 0.8      # width of the groove and the spoke slots (two nozzle widths)
 BORE_GAP = 0.25           # radial gap between a post and the sprocket bore (the toy's value, measured)
 SEG = 96                  # facets for revolved parts
 STRETCH_BAND = (9.5, 10.0)  # the middle of the tread's width: here the link (vertices exactly at 9.5 and 10.0), the sprocket's tooth (constant 4.76 .. 10.24)
@@ -319,8 +321,32 @@ class Hubs:
             raise RuntimeError(f"the post of a hub with pitch radius {R:.2f} would be thinner than 3 mm")
         return r
 
-    def post(self, R):
-        return revolve_profile(self.post_z, self.post_r(R))
+    def hub_decor(self, R):
+        """What is cut into the outer face of the post of a hub of pitch radius R: a rim groove, a centre cap, spoke slots between them and
+        hexagonal lug-nut pockets between the spokes. Only the post's face is touched (z < HUB_DECOR_DEPTH): the bore, the sprocket and
+        the links never come near it."""
+        rf = float(self.post_r(R)[3])                              # full post radius, just above the 0.3 mm edge chamfer
+        w = HUB_DECOR_WIDTH
+        rim_out = rf - 1.0                                          # 1 mm of wall to the edge
+        rim_in = rim_out - w
+        cap = max(1.1, 0.22 * rf)
+        bolt = (cap + rim_in) / 2
+        lug = min(1.0, (rim_in - cap) / 2 - 0.55)
+        n = 6 if rf > 8.0 else 3
+        if lug < 0.45 or (bolt * np.sin(np.pi / n) - lug - w / 2) < 0.5:
+            raise RuntimeError(f"the post of a hub with pitch radius {R:.2f} is too small for the hub decoration")
+        circ = lambda r, seg=SEG: m3.CrossSection.circle(r, seg)
+        d2 = circ(rim_out) - circ(rim_in) + circ(cap)
+        for k in range(n):
+            a = 2 * np.pi * k / n
+            spoke = m3.CrossSection.square((rim_in - cap + 0.2, w)).translate((cap - 0.1, -w / 2)).rotate(float(np.degrees(a)))
+            nut = circ(lug, 6).translate((bolt * np.cos(a + np.pi / n), bolt * np.sin(a + np.pi / n)))
+            d2 = d2 + spoke + nut
+        return m3.Manifold.extrude(d2, HUB_DECOR_DEPTH + 1.0).translate((0, 0, -1.0))
+
+    def post(self, R, decor=False):
+        post = revolve_profile(self.post_z, self.post_r(R))
+        return post - self.hub_decor(R) if decor else post
 
     def sprocket(self, teeth):
         """Sprocket with `teeth` pockets at 0, 360/teeth, ... degrees. Its teeth are the toy's tooth, moved so that the two
@@ -363,8 +389,9 @@ class Hubs:
 class Tread:
     """The assembled three-hub tread for a given hub layout, with the chain at any phase (arclength of hinge 0)."""
 
-    def __init__(self, toy=None, links=LINKS, big_teeth=N_BIG, small_teeth=N_SMALL, extra_width=0.0):
+    def __init__(self, toy=None, links=LINKS, big_teeth=N_BIG, small_teeth=N_SMALL, extra_width=0.0, hub_decor=False):
         self.toy = toy or Toy()
+        self.hub_decor = hub_decor                # cut the rim groove, spokes and lug-nut pockets into the posts' outer faces
         self.extra_width = extra_width            # mm added to the toy's 20 mm tread width, on the open side of the plate
         self.n, self.big_teeth, self.small_teeth = links, big_teeth, small_teeth
         self.hubs = Hubs(self.toy, extra_width)
@@ -410,9 +437,9 @@ class Tread:
             bar = bar - circ(tip_big).translate(tuple(Cb)) - circ(tip_small).translate(tuple(C))
             if bar.area() > 1.0:
                 frame = frame + m3.Manifold.extrude(bar, z0 + 0.1)
-        frame = frame + (h.toy_post() if self.toy_big else h.post(self.R_big)).translate((*Cb, 0))
+        frame = frame + (h.toy_post() if self.toy_big else h.post(self.R_big, self.hub_decor)).translate((*Cb, 0))
         for C in (Cf, Cr):
-            frame = frame + h.post(self.R_small).translate((*C, 0))
+            frame = frame + h.post(self.R_small, self.hub_decor).translate((*C, 0))
         return frame
 
     # -- chain ---------------------------------------------------------------------------------------
